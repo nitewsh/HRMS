@@ -1,0 +1,14 @@
+linux
+docker
+kubernetes
+terraform
+aws
+azure
+ci/cd
+jenkins
+github actions
+monitoring
+prometheus
+grafana
+bash
+networking

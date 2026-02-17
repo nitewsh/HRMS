@@ -1,0 +1,19 @@
+python
+machine learning
+deep learning
+tensorflow
+pytorch
+nlp
+transformers
+llm
+fastapi
+flask
+docker
+kubernetes
+aws
+azure
+sql
+pandas
+numpy
+mlops
+model deployment

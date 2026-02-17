@@ -1,0 +1,17 @@
+python
+sql
+pandas
+numpy
+aws
+azure
+gcp
+etl
+airflow
+spark
+hadoop
+docker
+kubernetes
+linux
+data pipelines
+data warehousing
+git

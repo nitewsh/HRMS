@@ -1,0 +1,22 @@
+python
+machine learning
+deep learning
+tensorflow
+pytorch
+nlp
+computer vision
+transformers
+llm
+pandas
+numpy
+sql
+feature engineering
+model training
+model evaluation
+mlops
+docker
+kubernetes
+aws
+azure
+git
+linux

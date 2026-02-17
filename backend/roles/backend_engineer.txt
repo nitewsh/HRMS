@@ -1,0 +1,24 @@
+python
+java
+node
+javascript
+rest api
+fastapi
+flask
+django
+spring
+sql
+postgresql
+mysql
+mongodb
+redis
+system design
+microservices
+docker
+kubernetes
+aws
+linux
+git
+ci/cd
+authentication
+authorization

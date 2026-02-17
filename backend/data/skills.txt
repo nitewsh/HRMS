@@ -1,0 +1,19 @@
+python
+java
+sql
+machine learning
+deep learning
+nlp
+react
+node
+fastapi
+docker
+kubernetes
+aws
+azure
+git
+linux
+pandas
+numpy
+tensorflow
+pytorch

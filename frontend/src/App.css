@@ -1,0 +1,350 @@
+/* =========================================================
+   GLOBAL
+========================================================= */
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: #f4f6fb;
+  transition: background 0.3s ease;
+}
+
+.layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+.dark-mode {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.dark-mode .content {
+  background: #0f172a;
+}
+
+.dark-mode table {
+  background: #1e293b;
+}
+
+.dark-mode th {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+.dark-mode td {
+  border-color: #334155;
+}
+
+.dark-mode .card,
+.dark-mode .kpi-card {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+.dark-mode input,
+.dark-mode textarea,
+.dark-mode select {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+}
+
+/* =========================================================
+   SIDEBAR
+========================================================= */
+
+.sidebar {
+  width: 260px;
+  background: #0f172a;
+  color: white;
+  padding: 25px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: width 0.3s ease;
+
+  height: 100vh;
+  /* IMPORTANT FIX */
+  overflow-y: auto;
+  /* ENABLE SCROLL */
+}
+
+.sidebar.collapsed {
+  width: 80px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.collapse-btn {
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.sidebar select,
+.sidebar input {
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+  margin-bottom: 10px;
+}
+
+/* Sidebar buttons */
+.sidebar button {
+  background: transparent;
+  color: white;
+  border: none;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s ease;
+  width: 100%;
+}
+
+.sidebar button:hover {
+  background: #1e293b;
+}
+
+.sidebar button.active {
+  background: #334155;
+  font-weight: 600;
+}
+
+/* Sidebar Scrollbar */
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 10px;
+}
+
+/* =========================================================
+   CONTENT AREA
+========================================================= */
+
+.content {
+  flex: 1;
+  padding: 30px 40px;
+  overflow-y: auto;
+  background: #f4f6fb;
+  transition: background 0.3s ease;
+}
+
+/* Content Scrollbar */
+.content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.content::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+/* =========================================================
+   HEADER BAR
+========================================================= */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.theme-toggle,
+.header button {
+  background: #4f46e5;
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.header button:hover {
+  background: #4338ca;
+}
+
+/* =========================================================
+   FORMS
+========================================================= */
+
+textarea,
+input,
+select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+textarea:focus,
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #4f46e5;
+}
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+button {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: 0.2s ease;
+}
+
+button:hover {
+  background: #4338ca;
+}
+
+/* =========================================================
+   FILTER ROW
+========================================================= */
+
+.filter-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================
+   TABLE
+========================================================= */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th {
+  background: #f1f5f9;
+  padding: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+
+td {
+  padding: 12px;
+  border-top: 1px solid #eee;
+  font-size: 13px;
+}
+
+tr:hover {
+  background: #f9fafb;
+}
+
+/* =========================================================
+   CARDS
+========================================================= */
+
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* =========================================================
+   KPI GRID
+========================================================= */
+
+.kpi-grid {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  min-width: 180px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  font-weight: 500;
+}
+
+/* =========================================================
+   SLA BADGES
+========================================================= */
+
+.sla-badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: white;
+  display: inline-block;
+  margin-top: 5px;
+}
+
+.sla-badge.red {
+  background: #dc2626;
+}
+
+.sla-badge.orange {
+  background: #f97316;
+}
+
+.sla-badge.green {
+  background: #16a34a;
+}
+
+/* =========================================================
+   ANIMATION
+========================================================= */
+
+.fade {
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
