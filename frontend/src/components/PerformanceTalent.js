@@ -117,8 +117,6 @@ export default function PerformanceTalent() {
         setLoading(false);
     };
 
-    /* ================= INITIAL LOAD ================= */
-
     useEffect(() => {
         refreshAll();
     }, []);
@@ -127,7 +125,7 @@ export default function PerformanceTalent() {
         loadReviews();
     }, [employeeFilter, cycleFilter]);
 
-    /* ================= ADD REVIEW ================= */
+    /* ================= FIXED ADD REVIEW ================= */
 
     const addReview = async () => {
 
@@ -144,14 +142,15 @@ export default function PerformanceTalent() {
         try {
             setLoading(true);
 
-            const formData = new FormData();
-            formData.append("employee_id", parseInt(newReview.employee_id));
-            formData.append("reviewer_id", parseInt(newReview.reviewer_id));
-            formData.append("rating", parseFloat(newReview.rating));
-            formData.append("comment", newReview.comment);
-            formData.append("review_cycle", newReview.review_cycle);
-
-            await axios.post(`${API}/performance/review`, formData);
+            await axios.post(`${API}/performance/review`, null, {
+                params: {
+                    employee_id: parseInt(newReview.employee_id),
+                    reviewer_id: parseInt(newReview.reviewer_id),
+                    rating: parseFloat(newReview.rating),
+                    comment: newReview.comment,
+                    review_cycle: newReview.review_cycle
+                }
+            });
 
             setNewReview({
                 employee_id: "",
@@ -321,7 +320,7 @@ export default function PerformanceTalent() {
                 }
             </div>
 
-            {/* AVG PER EMPLOYEE */}
+            {/* AVG BY EMPLOYEE */}
             <div className="card" style={{ marginTop: 20 }}>
                 <h3>Average Rating by Employee</h3>
                 {avgByEmployee.length === 0

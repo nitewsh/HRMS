@@ -4,9 +4,10 @@ from datetime import datetime
 import logging
 
 from backend.core.database import Base, engine
+from backend.seed import seed_data
 
-# Routers (MUST match actual files inside backend/routers)
-from .routers import (
+# Routers
+from backend.routers import (
     attrition,
     employee,
     governance,
@@ -18,48 +19,74 @@ from .routers import (
     scenario,
     workforce,
     tasks,
-    resume  # ✅ NEW: Resume Analyzer Router
+    resume
 )
+
+# =====================================================
+# LOGGING CONFIGURATION
+# =====================================================
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+# =====================================================
+# APP INITIALIZATION
+# =====================================================
 
 app = FastAPI(
-    title="Enterprise HR Intelligence Platform",
-    version="7.0 Enterprise AI Integrated",
-    description="Full Enterprise HR + AI + Governance + Workforce Intelligence Platform with Resume Intelligence Engine"
+    title="INNODATICS - Enterprise HR Intelligence Platform",
+    version="8.0 Enterprise Stable",
+    description="AI-Powered Workforce, Governance, Attrition, Talent & Resume Intelligence Platform"
 )
 
-logging.basicConfig(level=logging.INFO)
+# =====================================================
+# CORS CONFIGURATION
+# =====================================================
 
-# =========================
-# CORS
-# =========================
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],   # Change in production
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# =========================
-# Startup
-# =========================
-@app.on_event("startup")
-def startup():
-    Base.metadata.create_all(bind=engine)
-    logging.info("Database initialized successfully")
+# =====================================================
+# STARTUP EVENT
+# =====================================================
 
-# =========================
-# Health Check
-# =========================
+@app.on_event("startup")
+def startup_event():
+    logger.info("Initializing database...")
+
+    # Create tables
+    Base.metadata.create_all(bind=engine)
+
+    # Seed database safely
+    seed_data()
+
+    logger.info("Backend started successfully.")
+
+# =====================================================
+# HEALTH CHECK
+# =====================================================
+
 @app.get("/health")
 def health():
     return {
         "status": "healthy",
+        "service": "INNODATICS Backend",
         "timestamp": datetime.utcnow()
     }
 
-# =========================
-# Include Routers
-# =========================
+# =====================================================
+# ROUTER REGISTRATION
+# =====================================================
+
 app.include_router(attrition.router)
 app.include_router(employee.router)
 app.include_router(governance.router)
@@ -70,5 +97,5 @@ app.include_router(performance.router)
 app.include_router(region.router)
 app.include_router(scenario.router)
 app.include_router(workforce.router)
-app.include_router(tasks.router)      # HR SQL Task System
-app.include_router(resume.router)     # ✅ Resume Analyzer
+app.include_router(tasks.router)
+app.include_router(resume.router)

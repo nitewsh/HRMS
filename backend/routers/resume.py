@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Form, HTTPException
+from fastapi.responses import FileResponse
 import os
 import asyncio
+from datetime import datetime
 
 from backend.utils import (
     analyze_jd,
@@ -15,6 +17,13 @@ from backend.report import generate_enterprise_pdf, generate_candidate_pdf
 
 router = APIRouter(prefix="/resume", tags=["Resume Intelligence"])
 
+# =========================================================
+# 🔥 IN-MEMORY CACHE (Option A)
+# =========================================================
+
+last_analysis_cache = []
+last_analysis_meta = {}
+
 
 # =========================================================
 # VERDICT MAPPING
@@ -27,37 +36,6 @@ def map_verdict(score: float) -> str:
         return "Potential"
     else:
         return "Weak Fit"
-
-
-# =========================================================
-# SOFT FILTER BLOCK GENERATOR
-# =========================================================
-
-def build_soft_filter_block(
-    consider_qualification: bool,
-    consider_experience: bool,
-    qualification_match: bool,
-    experience_match: bool
-):
-
-    if not consider_qualification and not consider_experience:
-        return ""
-
-    block = "\n\n=== SOFT FILTER CHECK ===\n"
-
-    if consider_qualification:
-        if qualification_match:
-            block += "Qualification Requirement: ✅ Meets Requirement\n"
-        else:
-            block += "Qualification Requirement: ❌ Does NOT Meet Requirement\n"
-
-    if consider_experience:
-        if experience_match:
-            block += "Experience Requirement: ✅ Meets Requirement\n"
-        else:
-            block += "Experience Requirement: ❌ Does NOT Meet Requirement\n"
-
-    return block
 
 
 # =========================================================
@@ -77,7 +55,6 @@ async def run_analysis(
         raise HTTPException(status_code=400, detail="Invalid folder path")
 
     jd_skills, weights = analyze_jd(jd)
-
     results = []
 
     for file in os.listdir(folder_path):
@@ -91,10 +68,7 @@ async def run_analysis(
         if not resume_text.strip():
             continue
 
-        # =========================
-        # SKILL SCORE
-        # =========================
-
+        # ================= SCORE =================
         final_score, matched, missing = score_resume(
             resume_text,
             jd_skills,
@@ -103,10 +77,7 @@ async def run_analysis(
 
         recommendation = map_verdict(final_score)
 
-        # =========================
-        # EXPERIENCE & QUALIFICATION
-        # =========================
-
+        # ================= EXPERIENCE =================
         candidate_exp = extract_experience_years(resume_text)
 
         experience_match = (
@@ -121,16 +92,13 @@ async def run_analysis(
             if required_qualification else True
         )
 
-        # =========================
-        # LLM EXPLANATION
-        # =========================
-
-        explanation = "LLM processing..."
+        # ================= LLM =================
+        explanation = "AI explanation unavailable."
 
         try:
-            print(f"\n🔵 Generating LLM explanation for {file}...")
+            print(f"🔵 Generating LLM explanation for {file}...")
 
-            explanation_text, llm_verdict = await asyncio.to_thread(
+            explanation_text, _ = await asyncio.to_thread(
                 explain_detailed,
                 jd,
                 resume_text[:4000],
@@ -142,24 +110,8 @@ async def run_analysis(
 
             explanation = explanation_text
 
-            print(f"✅ LLM completed for {file}")
-
         except Exception as e:
-            print(f"❌ LLM ERROR for {file}: {e}")
-            explanation = "AI explanation unavailable."
-
-        # =========================
-        # APPEND SOFT FILTER BLOCK
-        # =========================
-
-        soft_filter_block = build_soft_filter_block(
-            consider_qualification,
-            consider_experience,
-            qualification_match,
-            experience_match
-        )
-
-        explanation = explanation + soft_filter_block
+            print(f"LLM ERROR for {file}: {e}")
 
         results.append({
             "name": file,
@@ -173,13 +125,11 @@ async def run_analysis(
             "explanation": explanation
         })
 
-    results = sorted(results, key=lambda x: x["final_score"], reverse=True)
-
-    return results
+    return sorted(results, key=lambda x: x["final_score"], reverse=True)
 
 
 # =========================================================
-# ANALYZE ENDPOINT
+# ANALYZE (ONLY PLACE WHERE LLM RUNS)
 # =========================================================
 
 @router.post("/analyze")
@@ -188,34 +138,10 @@ async def analyze_resumes(
     folder_path: str = Form(...),
     required_qualification: str = Form(""),
     required_experience: int = Form(0),
-
-    # 🔥 NEW CHECKBOX FLAGS
     consider_qualification: bool = Form(False),
     consider_experience: bool = Form(False)
 ):
-    return await run_analysis(
-        jd,
-        folder_path,
-        required_qualification,
-        required_experience,
-        consider_qualification,
-        consider_experience
-    )
-
-
-# =========================================================
-# ENTERPRISE PDF EXPORT
-# =========================================================
-
-@router.post("/export-enterprise-pdf")
-async def export_enterprise_pdf(
-    jd: str = Form(...),
-    folder_path: str = Form(...),
-    required_qualification: str = Form(""),
-    required_experience: int = Form(0),
-    consider_qualification: bool = Form(False),
-    consider_experience: bool = Form(False)
-):
+    global last_analysis_cache, last_analysis_meta
 
     results = await run_analysis(
         jd,
@@ -226,50 +152,75 @@ async def export_enterprise_pdf(
         consider_experience
     )
 
-    pdf_path = generate_enterprise_pdf(
-        results,
-        jd,
-        required_qualification,
-        required_experience
-    )
+    # 🔥 STORE CACHE
+    last_analysis_cache = results
+    last_analysis_meta = {
+        "jd": jd,
+        "required_qualification": required_qualification,
+        "required_experience": required_experience
+    }
 
-    return {"pdf_path": pdf_path}
+    return results
 
 
 # =========================================================
-# SINGLE CANDIDATE PDF EXPORT
+# FULL REPORT DOWNLOAD (NO RE-ANALYSIS)
+# =========================================================
+
+@router.post("/export-full-report")
+async def export_full_report():
+
+    global last_analysis_cache, last_analysis_meta
+
+    if not last_analysis_cache:
+        raise HTTPException(status_code=400, detail="No analysis available. Run Analyze first.")
+
+    pdf_path = generate_enterprise_pdf(
+        last_analysis_cache,
+        last_analysis_meta.get("jd", ""),
+        last_analysis_meta.get("required_qualification", ""),
+        last_analysis_meta.get("required_experience", 0)
+    )
+
+    if not os.path.exists(pdf_path):
+        raise HTTPException(status_code=500, detail="PDF generation failed")
+
+    return FileResponse(
+        path=pdf_path,
+        filename=os.path.basename(pdf_path),
+        media_type="application/pdf"
+    )
+
+
+# =========================================================
+# SINGLE CANDIDATE DOWNLOAD (NO RE-ANALYSIS)
 # =========================================================
 
 @router.post("/export-candidate-pdf")
-async def export_candidate_pdf(
-    name: str = Form(...),
-    jd: str = Form(...),
-    folder_path: str = Form(...),
-    required_qualification: str = Form(""),
-    required_experience: int = Form(0),
-    consider_qualification: bool = Form(False),
-    consider_experience: bool = Form(False)
-):
+async def export_candidate_pdf(name: str = Form(...)):
 
-    results = await run_analysis(
-        jd,
-        folder_path,
-        required_qualification,
-        required_experience,
-        consider_qualification,
-        consider_experience
-    )
+    global last_analysis_cache, last_analysis_meta
 
-    candidate = next((r for r in results if r["name"] == name), None)
+    if not last_analysis_cache:
+        raise HTTPException(status_code=400, detail="No analysis available. Run Analyze first.")
+
+    candidate = next((r for r in last_analysis_cache if r["name"] == name), None)
 
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
 
     pdf_path = generate_candidate_pdf(
         candidate,
-        jd,
-        required_qualification,
-        required_experience
+        last_analysis_meta.get("jd", ""),
+        last_analysis_meta.get("required_qualification", ""),
+        last_analysis_meta.get("required_experience", 0)
     )
 
-    return {"pdf_path": pdf_path}
+    if not os.path.exists(pdf_path):
+        raise HTTPException(status_code=500, detail="PDF generation failed")
+
+    return FileResponse(
+        path=pdf_path,
+        filename=os.path.basename(pdf_path),
+        media_type="application/pdf"
+    )

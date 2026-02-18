@@ -5,11 +5,38 @@ from backend.core.database import get_db
 from backend.db import AttendanceRecord, Employee, AuditLog
 from typing import Optional
 from datetime import datetime
+from pydantic import BaseModel, validator
 
 router = APIRouter(prefix="/hrops", tags=["HR Operations"])
 
+
 # =====================================================
-# 1️⃣ FULL ATTENDANCE TABLE (FRONTEND SAFE ARRAY)
+# 📌 REQUEST MODEL (ENTERPRISE SAFE)
+# =====================================================
+
+class AttendanceRequest(BaseModel):
+    employee_id: int
+    date: str
+    status: str
+    hours_worked: Optional[float] = 0
+
+    @validator("status")
+    def normalize_status(cls, v):
+        v = v.lower()
+        allowed = ["present", "absent", "wfh", "leave"]
+        if v not in allowed:
+            raise ValueError("Invalid status value")
+        return v
+
+    @validator("hours_worked")
+    def validate_hours(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Hours worked cannot be negative")
+        return v
+
+
+# =====================================================
+# 1️⃣ FULL ATTENDANCE TABLE
 # =====================================================
 
 @router.get("/attendance")
@@ -26,21 +53,21 @@ def get_attendance(
         query = query.filter(AttendanceRecord.employee_id == employee_id)
 
     if status:
-        query = query.filter(AttendanceRecord.status == status)
+        query = query.filter(AttendanceRecord.status == status.lower())
 
     if start_date:
         try:
             start = datetime.fromisoformat(start_date)
             query = query.filter(AttendanceRecord.date >= start)
         except:
-            pass
+            raise HTTPException(status_code=400, detail="Invalid start_date format")
 
     if end_date:
         try:
             end = datetime.fromisoformat(end_date)
             query = query.filter(AttendanceRecord.date <= end)
         except:
-            pass
+            raise HTTPException(status_code=400, detail="Invalid end_date format")
 
     records = query.order_by(AttendanceRecord.date.desc()).all()
 
@@ -48,7 +75,9 @@ def get_attendance(
         {
             "id": r.id,
             "employee_id": r.employee_id,
-            "date": r.date,
+            "employee_name": r.employee.name if r.employee else None,
+            "team": r.employee.team if r.employee else None,
+            "date": r.date.strftime("%Y-%m-%d"),
             "status": r.status,
             "hours_worked": r.hours_worked,
             "created_at": r.created_at
@@ -58,31 +87,40 @@ def get_attendance(
 
 
 # =====================================================
-# 2️⃣ MARK ATTENDANCE
+# 2️⃣ MARK ATTENDANCE (DUPLICATE SAFE + NORMALIZED)
 # =====================================================
 
 @router.post("/mark-attendance")
 def mark_attendance(
-    employee_id: int,
-    date: str,
-    status: str,
-    hours_worked: float = 0,
+    request: AttendanceRequest,
     db: Session = Depends(get_db)
 ):
-    employee = db.query(Employee).filter(Employee.id == employee_id).first()
+    employee = db.query(Employee).filter(Employee.id == request.employee_id).first()
     if not employee:
         raise HTTPException(status_code=404, detail="Employee not found")
 
     try:
-        attendance_date = datetime.fromisoformat(date)
+        attendance_date = datetime.fromisoformat(request.date)
     except:
-        raise HTTPException(status_code=400, detail="Invalid date format. Use ISO format.")
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
+
+    # 🔥 Prevent duplicate entry
+    existing = db.query(AttendanceRecord).filter(
+        AttendanceRecord.employee_id == request.employee_id,
+        AttendanceRecord.date == attendance_date
+    ).first()
+
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="Attendance already marked for this employee on this date."
+        )
 
     record = AttendanceRecord(
-        employee_id=employee_id,
+        employee_id=request.employee_id,
         date=attendance_date,
-        status=status,
-        hours_worked=hours_worked,
+        status=request.status,   # already normalized
+        hours_worked=request.hours_worked or 0,
         created_at=datetime.utcnow()
     )
 
@@ -90,9 +128,9 @@ def mark_attendance(
     db.commit()
     db.refresh(record)
 
-    # Audit Log
+    # Audit logging
     audit = AuditLog(
-        actor_id=employee_id,
+        actor_id=request.employee_id,
         action="MARK_ATTENDANCE",
         entity="AttendanceRecord",
         entity_id=record.id,
@@ -118,18 +156,16 @@ def absenteeism_rate(db: Session = Depends(get_db)):
     total = db.query(func.count(AttendanceRecord.id)).scalar() or 0
 
     absent = db.query(func.count(AttendanceRecord.id)).filter(
-        AttendanceRecord.status == "Absent"
+        AttendanceRecord.status == "absent"
     ).scalar() or 0
 
     rate = (absent / total * 100) if total else 0
 
-    return {
-        "absenteeism_rate": round(rate, 2)
-    }
+    return {"absenteeism_rate": round(rate, 2)}
 
 
 # =====================================================
-# 4️⃣ STATUS DISTRIBUTION (FOR CHARTS)
+# 4️⃣ STATUS DISTRIBUTION
 # =====================================================
 
 @router.get("/status-distribution")
@@ -159,9 +195,7 @@ def average_hours(db: Session = Depends(get_db)):
 
     avg_hours = db.query(func.avg(AttendanceRecord.hours_worked)).scalar() or 0
 
-    return {
-        "average_hours_worked": round(avg_hours, 2)
-    }
+    return {"average_hours_worked": round(avg_hours, 2)}
 
 
 # =====================================================
@@ -177,7 +211,7 @@ def team_absenteeism(db: Session = Depends(get_db)):
             func.count(AttendanceRecord.id).label("total"),
             func.sum(
                 case(
-                    (AttendanceRecord.status == "Absent", 1),
+                    (AttendanceRecord.status == "absent", 1),
                     else_=0
                 )
             ).label("absent")

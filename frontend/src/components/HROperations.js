@@ -36,7 +36,7 @@ export default function HROperations() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    /* ================= SAFE API ================= */
+    /* ================= SAFE GET ================= */
 
     const safeGet = async (url, config = {}) => {
         try {
@@ -59,8 +59,9 @@ export default function HROperations() {
             }
         });
 
-        if (data?.data) {
-            setAttendance(data.data);
+        // FIX: Backend returns raw array
+        if (Array.isArray(data)) {
+            setAttendance(data);
         } else {
             setAttendance([]);
         }
@@ -92,7 +93,6 @@ export default function HROperations() {
     }, []);
 
     const refreshAll = async () => {
-        setLoading(true);
         await Promise.all([
             loadAttendance(),
             loadAbsenteeism(),
@@ -101,10 +101,7 @@ export default function HROperations() {
             loadTeamAbsenteeism(),
             loadMonthlyTrend()
         ]);
-        setLoading(false);
     };
-
-    /* ================= INITIAL LOAD ================= */
 
     useEffect(() => {
         refreshAll();
@@ -114,15 +111,28 @@ export default function HROperations() {
         loadAttendance();
     }, [employeeFilter, statusFilter]);
 
+    /* ================= DATE CONVERSION ================= */
+
+    const convertToISO = (dateString) => {
+        if (!dateString) return "";
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+            return dateString;
+        }
+
+        if (/^\d{2}-\d{2}-\d{4}$/.test(dateString)) {
+            const [day, month, year] = dateString.split("-");
+            return `${year}-${month}-${day}`;
+        }
+
+        return dateString;
+    };
+
     /* ================= MARK ATTENDANCE ================= */
 
     const markAttendance = async () => {
 
-        if (
-            !attendanceForm.employee_id ||
-            !attendanceForm.date ||
-            !attendanceForm.status
-        ) {
+        if (!attendanceForm.employee_id || !attendanceForm.date || !attendanceForm.status) {
             alert("Please fill required fields.");
             return;
         }
@@ -130,18 +140,18 @@ export default function HROperations() {
         try {
             setLoading(true);
 
-            const formData = new FormData();
-            formData.append("employee_id", parseInt(attendanceForm.employee_id));
-            formData.append("date", attendanceForm.date);
-            formData.append("status", attendanceForm.status);
-            formData.append(
-                "hours_worked",
-                attendanceForm.hours_worked
+            const isoDate = convertToISO(attendanceForm.date);
+
+            const payload = {
+                employee_id: parseInt(attendanceForm.employee_id),
+                date: isoDate,
+                status: attendanceForm.status.toLowerCase(),
+                hours_worked: attendanceForm.hours_worked
                     ? parseFloat(attendanceForm.hours_worked)
                     : 0
-            );
+            };
 
-            await axios.post(`${API}/hrops/mark-attendance`, formData);
+            await axios.post(`${API}/hrops/mark-attendance`, payload);
 
             setAttendanceForm({
                 employee_id: "",
@@ -150,13 +160,12 @@ export default function HROperations() {
                 hours_worked: ""
             });
 
+            // Immediate reload
             await refreshAll();
 
-            alert("Attendance recorded successfully.");
-
         } catch (err) {
-            console.error(err);
-            alert("Error marking attendance.");
+            console.error(err.response?.data || err);
+            alert(err.response?.data?.detail || "Error marking attendance.");
         } finally {
             setLoading(false);
         }
@@ -168,10 +177,9 @@ export default function HROperations() {
         <div>
 
             {error && <p style={{ color: "red" }}>{error}</p>}
-            {loading && <p>Loading HR operations data...</p>}
+            {loading && <p>Updating HR Operations...</p>}
 
-            {/* ================= KPI CARDS ================= */}
-
+            {/* KPI Cards */}
             <div className="kpi-grid">
                 <div className="card">
                     <h3>Absenteeism Rate</h3>
@@ -189,8 +197,7 @@ export default function HROperations() {
                 </div>
             </div>
 
-            {/* ================= FILTERS ================= */}
-
+            {/* Filters */}
             <div className="filter-row" style={{ marginTop: 30 }}>
                 <input
                     placeholder="Filter by Employee ID"
@@ -210,12 +217,12 @@ export default function HROperations() {
                 </select>
             </div>
 
-            {/* ================= MARK ATTENDANCE ================= */}
-
+            {/* Mark Attendance */}
             <div className="card" style={{ marginTop: 30 }}>
                 <h3>Mark Attendance</h3>
 
                 <input
+                    type="number"
                     placeholder="Employee ID"
                     value={attendanceForm.employee_id}
                     onChange={e =>
@@ -224,7 +231,8 @@ export default function HROperations() {
                 />
 
                 <input
-                    type="date"
+                    type="text"
+                    placeholder="DD-MM-YYYY or YYYY-MM-DD"
                     value={attendanceForm.date}
                     onChange={e =>
                         setAttendanceForm({ ...attendanceForm, date: e.target.value })
@@ -258,8 +266,7 @@ export default function HROperations() {
                 </button>
             </div>
 
-            {/* ================= ATTENDANCE TABLE ================= */}
-
+            {/* Attendance Table */}
             <div style={{ marginTop: 40 }}>
                 <h3>Attendance Records</h3>
 
@@ -269,6 +276,7 @@ export default function HROperations() {
                     <table>
                         <thead>
                             <tr>
+                                <th>Employee</th>
                                 <th>Date</th>
                                 <th>Status</th>
                                 <th>Hours</th>
@@ -277,7 +285,8 @@ export default function HROperations() {
                         <tbody>
                             {attendance.map(record => (
                                 <tr key={record.id}>
-                                    <td>{record.date}</td>
+                                    <td>{record.employee_id}</td>
+                                    <td>{new Date(record.date).toLocaleDateString()}</td>
                                     <td>{record.status}</td>
                                     <td>{record.hours_worked}</td>
                                 </tr>
@@ -287,8 +296,7 @@ export default function HROperations() {
                 )}
             </div>
 
-            {/* ================= STATUS DISTRIBUTION ================= */}
-
+            {/* Charts */}
             <div style={{ marginTop: 50 }}>
                 <h3>Status Distribution</h3>
                 <ResponsiveContainer width="100%" height={300}>
@@ -302,8 +310,6 @@ export default function HROperations() {
                 </ResponsiveContainer>
             </div>
 
-            {/* ================= TEAM ABSENTEEISM ================= */}
-
             <div style={{ marginTop: 50 }}>
                 <h3>Team Absenteeism</h3>
                 <ResponsiveContainer width="100%" height={300}>
@@ -316,8 +322,6 @@ export default function HROperations() {
                     </BarChart>
                 </ResponsiveContainer>
             </div>
-
-            {/* ================= MONTHLY TREND ================= */}
 
             <div style={{ marginTop: 50 }}>
                 <h3>Monthly Attendance Trend</h3>

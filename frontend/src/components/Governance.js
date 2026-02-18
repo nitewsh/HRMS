@@ -19,26 +19,21 @@ export default function Governance() {
     const [logs, setLogs] = useState([]);
     const [summary, setSummary] = useState({});
     const [actionStats, setActionStats] = useState([]);
-    const [entityStats, setEntityStats] = useState([]);
     const [recentActivity, setRecentActivity] = useState([]);
-
-    const [page, setPage] = useState(1);
-    const [totalRecords, setTotalRecords] = useState(0);
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    const pageSize = 20;
-
     /* ================= SAFE API ================= */
 
-    const safeGet = async (url, config = {}) => {
+    const safeGet = async (url) => {
         try {
-            const res = await axios.get(url, config);
+            const res = await axios.get(url);
+            setError("");
             return res.data;
         } catch (err) {
             console.error("Governance API error:", err);
-            setError("Failed to connect to backend.");
+            setError("Backend not running or connection failed.");
             return null;
         }
     };
@@ -46,24 +41,13 @@ export default function Governance() {
     /* ================= LOADERS ================= */
 
     const loadAuditLogs = useCallback(async () => {
-        setLoading(true);
-
-        const data = await safeGet(`${API}/governance/audit-logs`, {
-            params: {
-                page,
-                page_size: pageSize
-            }
-        });
-
-        if (data) {
-            setLogs(data.data || []);
-            setTotalRecords(data.total_records || 0);
+        const data = await safeGet(`${API}/governance/audit-logs`);
+        if (Array.isArray(data)) {
+            setLogs(data);
         } else {
             setLogs([]);
         }
-
-        setLoading(false);
-    }, [page]);
+    }, []);
 
     const loadSummary = useCallback(async () => {
         const data = await safeGet(`${API}/governance/summary`);
@@ -75,35 +59,27 @@ export default function Governance() {
         if (Array.isArray(data)) setActionStats(data);
     }, []);
 
-    const loadEntityDistribution = useCallback(async () => {
-        const data = await safeGet(`${API}/governance/entity-distribution`);
-        if (Array.isArray(data)) setEntityStats(data);
-    }, []);
-
     const loadRecentActivity = useCallback(async () => {
         const data = await safeGet(`${API}/governance/recent`);
         if (Array.isArray(data)) setRecentActivity(data);
     }, []);
 
     const refreshAll = async () => {
+        setLoading(true);
         await Promise.all([
             loadAuditLogs(),
             loadSummary(),
             loadActionDistribution(),
-            loadEntityDistribution(),
             loadRecentActivity()
         ]);
+        setLoading(false);
     };
 
     /* ================= INITIAL LOAD ================= */
 
     useEffect(() => {
         refreshAll();
-    }, [page]);
-
-    /* ================= PAGINATION ================= */
-
-    const totalPages = Math.ceil(totalRecords / pageSize);
+    }, []);
 
     /* ================= UI ================= */
 
@@ -118,7 +94,7 @@ export default function Governance() {
             <div className="kpi-grid">
                 <div className="card">
                     <h3>Total Audit Events</h3>
-                    <p>{summary.total_audit_events || 0}</p>
+                    <p>{summary.total_audit_logs || 0}</p>
                 </div>
 
                 <div className="card">
@@ -127,8 +103,8 @@ export default function Governance() {
                 </div>
 
                 <div className="card">
-                    <h3>Unique Entities</h3>
-                    <p>{summary.unique_entities || 0}</p>
+                    <h3>Unique Actions</h3>
+                    <p>{summary.unique_actions || 0}</p>
                 </div>
             </div>
 
@@ -147,21 +123,6 @@ export default function Governance() {
                 </ResponsiveContainer>
             </div>
 
-            {/* ================= ENTITY DISTRIBUTION ================= */}
-
-            <div style={{ marginTop: 40 }}>
-                <h3>Entity Distribution</h3>
-                <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={entityStats}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="entity" />
-                        <YAxis />
-                        <Tooltip />
-                        <Bar dataKey="count" fill="#16a34a" />
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
-
             {/* ================= RECENT ACTIVITY ================= */}
 
             <div className="card" style={{ marginTop: 40 }}>
@@ -171,8 +132,8 @@ export default function Governance() {
                     <p>No recent activity.</p>
                 ) : (
                     recentActivity.map(r => (
-                        <p key={r.log_id}>
-                            {r.timestamp} — Actor {r.actor_id} performed {r.action} on {r.entity}
+                        <p key={r.id}>
+                            {r.timestamp} — {r.actor_id} performed {r.action} on {r.entity}
                         </p>
                     ))
                 )}
@@ -181,7 +142,7 @@ export default function Governance() {
             {/* ================= AUDIT TABLE ================= */}
 
             <div style={{ marginTop: 40 }}>
-                <h3>Audit Log (Paginated)</h3>
+                <h3>Audit Log</h3>
 
                 {logs.length === 0 ? (
                     <p>No audit logs available.</p>
@@ -199,8 +160,8 @@ export default function Governance() {
                         </thead>
                         <tbody>
                             {logs.map(log => (
-                                <tr key={log.log_id}>
-                                    <td>{log.log_id}</td>
+                                <tr key={log.id}>
+                                    <td>{log.id}</td>
                                     <td>{log.actor_id}</td>
                                     <td>{log.action}</td>
                                     <td>{log.entity}</td>
@@ -211,27 +172,6 @@ export default function Governance() {
                         </tbody>
                     </table>
                 )}
-
-                {/* Pagination Controls */}
-                <div style={{ marginTop: 20 }}>
-                    <button
-                        disabled={page <= 1}
-                        onClick={() => setPage(page - 1)}
-                    >
-                        Previous
-                    </button>
-
-                    <span style={{ margin: "0 15px" }}>
-                        Page {page} of {totalPages || 1}
-                    </span>
-
-                    <button
-                        disabled={page >= totalPages}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        Next
-                    </button>
-                </div>
             </div>
 
         </div>

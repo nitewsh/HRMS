@@ -40,7 +40,6 @@ export default function TaskManagement() {
     /* ================= CREATE TASK ================= */
 
     const createTask = async () => {
-
         if (!newTask.employee_id || !newTask.manager_id || !newTask.description) {
             alert("Fill all fields");
             return;
@@ -77,7 +76,6 @@ export default function TaskManagement() {
 
     const loadManagerTasks = async () => {
         if (!managerId) return;
-
         setLoading(true);
         const data = await safeGet(`${API}/tasks/manager/${managerId}`);
         setTasks(data);
@@ -86,7 +84,6 @@ export default function TaskManagement() {
 
     const loadEmployeeTasks = async () => {
         if (!employeeId) return;
-
         setLoading(true);
         const data = await safeGet(`${API}/tasks/employee/${employeeId}`);
         setTasks(data);
@@ -123,8 +120,7 @@ export default function TaskManagement() {
             loadManagerTasks();
 
         } catch (err) {
-            console.error(err);
-            alert("Error submitting review");
+            alert(err.response?.data?.detail || "Error submitting review");
         } finally {
             setLoading(false);
         }
@@ -152,8 +148,7 @@ export default function TaskManagement() {
             loadEmployeeTasks();
 
         } catch (err) {
-            console.error(err);
-            alert("Error submitting comment");
+            alert(err.response?.data?.detail || "Error submitting comment");
         } finally {
             setLoading(false);
         }
@@ -251,42 +246,52 @@ export default function TaskManagement() {
                                         <td>{t.employee_comment || "-"}</td>
 
                                         <td>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                max="5"
-                                                value={managerInputs[t.id]?.rating || ""}
-                                                onChange={e =>
-                                                    setManagerInputs({
-                                                        ...managerInputs,
-                                                        [t.id]: {
-                                                            ...managerInputs[t.id],
-                                                            rating: e.target.value
-                                                        }
-                                                    })
-                                                }
-                                            />
+                                            {t.status === "reviewed" ? (
+                                                t.rating
+                                            ) : (
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    max="5"
+                                                    value={managerInputs[t.id]?.rating || ""}
+                                                    onChange={e =>
+                                                        setManagerInputs({
+                                                            ...managerInputs,
+                                                            [t.id]: {
+                                                                ...managerInputs[t.id],
+                                                                rating: e.target.value
+                                                            }
+                                                        })
+                                                    }
+                                                />
+                                            )}
                                         </td>
 
                                         <td>
-                                            <input
-                                                value={managerInputs[t.id]?.comment || ""}
-                                                onChange={e =>
-                                                    setManagerInputs({
-                                                        ...managerInputs,
-                                                        [t.id]: {
-                                                            ...managerInputs[t.id],
-                                                            comment: e.target.value
-                                                        }
-                                                    })
-                                                }
-                                            />
+                                            {t.status === "reviewed" ? (
+                                                t.manager_comment || "-"
+                                            ) : (
+                                                <input
+                                                    value={managerInputs[t.id]?.comment || ""}
+                                                    onChange={e =>
+                                                        setManagerInputs({
+                                                            ...managerInputs,
+                                                            [t.id]: {
+                                                                ...managerInputs[t.id],
+                                                                comment: e.target.value
+                                                            }
+                                                        })
+                                                    }
+                                                />
+                                            )}
                                         </td>
 
                                         <td>
-                                            <button onClick={() => submitManagerReview(t.id)}>
-                                                Submit
-                                            </button>
+                                            {t.status !== "reviewed" && (
+                                                <button onClick={() => submitManagerReview(t.id)}>
+                                                    Submit
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -333,21 +338,27 @@ export default function TaskManagement() {
                                         <td>{t.manager_comment || "-"}</td>
 
                                         <td>
-                                            <input
-                                                value={employeeComments[t.id] || ""}
-                                                onChange={e =>
-                                                    setEmployeeComments({
-                                                        ...employeeComments,
-                                                        [t.id]: e.target.value
-                                                    })
-                                                }
-                                            />
+                                            {t.status === "reviewed" ? (
+                                                t.employee_comment || "-"
+                                            ) : (
+                                                <input
+                                                    value={employeeComments[t.id] || ""}
+                                                    onChange={e =>
+                                                        setEmployeeComments({
+                                                            ...employeeComments,
+                                                            [t.id]: e.target.value
+                                                        })
+                                                    }
+                                                />
+                                            )}
                                         </td>
 
                                         <td>
-                                            <button onClick={() => submitEmployeeComment(t.id)}>
-                                                Submit
-                                            </button>
+                                            {t.status !== "reviewed" && (
+                                                <button onClick={() => submitEmployeeComment(t.id)}>
+                                                    Submit
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

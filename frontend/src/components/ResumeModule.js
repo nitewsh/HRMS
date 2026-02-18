@@ -23,11 +23,11 @@ export default function ResumeModule() {
     const [requiredQual, setRequiredQual] = useState("");
     const [requiredExp, setRequiredExp] = useState("");
 
-    // 🔥 NEW CHECKBOX STATES
     const [considerQualification, setConsiderQualification] = useState(false);
     const [considerExperience, setConsiderExperience] = useState(false);
 
-    // ================= ANALYZE =================
+    /* ================= ANALYZE ================= */
+
     const analyze = async () => {
         try {
             setLoading(true);
@@ -38,8 +38,6 @@ export default function ResumeModule() {
             f.append("folder_path", path);
             f.append("required_qualification", requiredQual || "");
             f.append("required_experience", requiredExp || 0);
-
-            // 🔥 SEND CHECKBOX FLAGS
             f.append("consider_qualification", considerQualification);
             f.append("consider_experience", considerExperience);
 
@@ -55,7 +53,79 @@ export default function ResumeModule() {
 
     const filtered = results.filter(r => r.final_score >= minScore);
 
-    // ================= VERDICT COLOR =================
+    /* ================= DOWNLOAD HELPER ================= */
+
+    const downloadBlob = (data, filename) => {
+        const blob = new Blob([data], { type: "application/pdf" });
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", filename);
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    };
+
+    /* ================= FULL REPORT DOWNLOAD ================= */
+
+    const downloadFullReport = async () => {
+        try {
+            const f = new FormData();
+            f.append("jd", jd);
+            f.append("folder_path", path);
+            f.append("required_qualification", requiredQual || "");
+            f.append("required_experience", requiredExp || 0);
+            f.append("consider_qualification", considerQualification);
+            f.append("consider_experience", considerExperience);
+
+            const response = await axios.post(
+                `${API}/export-full-report`,
+                f,
+                { responseType: "blob" }   // 🔥 IMPORTANT
+            );
+
+            downloadBlob(response.data, "Enterprise_Resume_Report.pdf");
+
+        } catch (err) {
+            console.error(err);
+            alert("Full report download failed");
+        }
+    };
+
+    /* ================= CANDIDATE DOWNLOAD ================= */
+
+    const downloadCandidate = async (candidateName) => {
+        try {
+            const f = new FormData();
+            f.append("name", candidateName);
+            f.append("jd", jd);
+            f.append("folder_path", path);
+            f.append("required_qualification", requiredQual || "");
+            f.append("required_experience", requiredExp || 0);
+            f.append("consider_qualification", considerQualification);
+            f.append("consider_experience", considerExperience);
+
+            const response = await axios.post(
+                `${API}/export-candidate-pdf`,
+                f,
+                { responseType: "blob" }   // 🔥 IMPORTANT
+            );
+
+            downloadBlob(
+                response.data,
+                candidateName.replace(".pdf", "") + "_Report.pdf"
+            );
+
+        } catch (err) {
+            console.error(err);
+            alert("Candidate download failed");
+        }
+    };
+
+    /* ================= VERDICT COLOR ================= */
+
     const verdictColor = (verdict) => {
         switch (verdict) {
             case "Strong Fit": return "#16a34a";
@@ -68,9 +138,11 @@ export default function ResumeModule() {
     return (
         <div className="resume-container">
 
-            <h2>AI Resume Intelligence</h2>
+            {/* ✅ SINGLE TITLE */}
+            <h2 style={{ marginBottom: 20 }}>AI Resume Intelligence</h2>
 
             {/* ================= FORM ================= */}
+
             <div className="card">
 
                 <textarea
@@ -84,49 +156,59 @@ export default function ResumeModule() {
                     placeholder="Resume Folder Path"
                     value={path}
                     onChange={e => setPath(e.target.value)}
+                    style={{ marginTop: 10 }}
                 />
 
-                {/* 🔥 QUALIFICATION BLOCK */}
-                <div style={{ marginTop: 15 }}>
-                    <label>
+                {/* ✅ FILTERS SIDE BY SIDE */}
+                <div
+                    style={{
+                        display: "flex",
+                        gap: 30,
+                        marginTop: 20,
+                        alignItems: "center",
+                        flexWrap: "wrap"
+                    }}
+                >
+
+                    {/* Qualification */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <input
                             type="checkbox"
                             checked={considerQualification}
                             onChange={e => setConsiderQualification(e.target.checked)}
                         />
-                        &nbsp; Apply Qualification Filter
-                    </label>
+                        <span>Qualification</span>
 
-                    {considerQualification && (
-                        <input
-                            placeholder="Required Qualification (e.g. B.Tech)"
-                            value={requiredQual}
-                            onChange={e => setRequiredQual(e.target.value)}
-                            style={{ marginTop: 8, display: "block" }}
-                        />
-                    )}
-                </div>
+                        {considerQualification && (
+                            <input
+                                placeholder="e.g. B.Tech"
+                                value={requiredQual}
+                                onChange={e => setRequiredQual(e.target.value)}
+                                style={{ width: 150 }}
+                            />
+                        )}
+                    </div>
 
-                {/* 🔥 EXPERIENCE BLOCK */}
-                <div style={{ marginTop: 15 }}>
-                    <label>
+                    {/* Experience */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <input
                             type="checkbox"
                             checked={considerExperience}
                             onChange={e => setConsiderExperience(e.target.checked)}
                         />
-                        &nbsp; Apply Experience Filter
-                    </label>
+                        <span>Experience</span>
 
-                    {considerExperience && (
-                        <input
-                            type="number"
-                            placeholder="Required Experience (years)"
-                            value={requiredExp}
-                            onChange={e => setRequiredExp(e.target.value)}
-                            style={{ marginTop: 8, display: "block" }}
-                        />
-                    )}
+                        {considerExperience && (
+                            <input
+                                type="number"
+                                placeholder="Years"
+                                value={requiredExp}
+                                onChange={e => setRequiredExp(e.target.value)}
+                                style={{ width: 100 }}
+                            />
+                        )}
+                    </div>
+
                 </div>
 
                 <div style={{ marginTop: 15 }}>
@@ -146,6 +228,7 @@ export default function ResumeModule() {
             </div>
 
             {/* ================= GRAPH ================= */}
+
             {filtered.length > 0 && (
                 <ResponsiveContainer width="100%" height={250}>
                     <BarChart data={filtered}>
@@ -157,7 +240,18 @@ export default function ResumeModule() {
                 </ResponsiveContainer>
             )}
 
+            {/* ================= FULL REPORT BUTTON ================= */}
+
+            {filtered.length > 0 && (
+                <div style={{ marginTop: 20 }}>
+                    <button onClick={downloadFullReport}>
+                        Download Full Report
+                    </button>
+                </div>
+            )}
+
             {/* ================= TABLE ================= */}
+
             {filtered.length > 0 && (
                 <div style={{ marginTop: 20 }}>
                     <table className="grid-table">
@@ -169,7 +263,7 @@ export default function ResumeModule() {
                                 <th>Missing Skills</th>
                                 <th>Recommendation</th>
                                 <th>AI Summary</th>
-                                <th>PDF</th>
+                                <th>Download</th>
                             </tr>
                         </thead>
 
@@ -210,26 +304,7 @@ export default function ResumeModule() {
 
                                     <td>
                                         <button
-                                            onClick={async () => {
-                                                const f = new FormData();
-                                                f.append("name", r.name);
-                                                f.append("jd", jd);
-                                                f.append("folder_path", path);
-                                                f.append("required_qualification", requiredQual || "");
-                                                f.append("required_experience", requiredExp || 0);
-                                                f.append("consider_qualification", considerQualification);
-                                                f.append("consider_experience", considerExperience);
-
-                                                const res = await axios.post(
-                                                    `${API}/export-candidate-pdf`,
-                                                    f
-                                                );
-
-                                                window.open(
-                                                    `http://127.0.0.1:8000/${res.data.pdf_path}`,
-                                                    "_blank"
-                                                );
-                                            }}
+                                            onClick={() => downloadCandidate(r.name)}
                                         >
                                             Download
                                         </button>

@@ -33,7 +33,6 @@ def create_task(
     db.commit()
     db.refresh(task)
 
-    # Governance Integration
     db.add(AuditLog(
         actor_id=manager_id,
         action="CREATE_TASK",
@@ -89,6 +88,8 @@ def get_manager_tasks(manager_id: int, db: Session = Depends(get_db)):
             "employee_id": t.employee_id,
             "description": t.description,
             "status": t.status,
+            "employee_comment": t.employee_comment,   # ✅ now visible
+            "manager_comment": t.manager_comment,
             "rating": t.rating,
             "created_at": t.created_at
         }
@@ -97,7 +98,7 @@ def get_manager_tasks(manager_id: int, db: Session = Depends(get_db)):
 
 
 # =====================================================
-# 4️⃣ GET TASKS FOR EMPLOYEE
+# 4️⃣ GET TASKS FOR EMPLOYEE  ✅ FIXED
 # =====================================================
 
 @router.get("/employee/{employee_id}")
@@ -112,6 +113,7 @@ def get_employee_tasks(employee_id: int, db: Session = Depends(get_db)):
             "description": t.description,
             "status": t.status,
             "employee_comment": t.employee_comment,
+            "manager_comment": t.manager_comment,   # 🔥 FIXED
             "rating": t.rating,
             "created_at": t.created_at
         }
@@ -135,12 +137,14 @@ def employee_comment(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    if task.status == "reviewed":
+        raise HTTPException(status_code=400, detail="Task already reviewed")
+
     task.employee_comment = comment
     task.status = "employee_updated"
 
     db.commit()
 
-    # Governance log
     db.add(AuditLog(
         actor_id=task.employee_id,
         action="EMPLOYEE_COMMENT",
@@ -170,6 +174,9 @@ def manager_review(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    if task.status == "reviewed":
+        raise HTTPException(status_code=400, detail="Task already reviewed")
+
     if rating < 1 or rating > 5:
         raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
 
@@ -179,7 +186,6 @@ def manager_review(
 
     db.commit()
 
-    # Governance log
     db.add(AuditLog(
         actor_id=task.manager_id,
         action="MANAGER_REVIEW",
