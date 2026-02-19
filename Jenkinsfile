@@ -5,7 +5,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                checkout scm
+                git branch: 'main', url: 'https://github.com/nitewsh/innodatatics-hr-intelligence.git'
             }
         }
 
@@ -24,22 +24,25 @@ pipeline {
         stage('Smoke Test Backend') {
             steps {
                 sh '''
-                docker run -d --name backend-test -p 8000:8000 innodatics-backend
-                sleep 20
+                docker rm -f test-backend || true
+                docker run -d --name test-backend -p 8001:8000 innodatics-backend
+                sleep 15
                 docker ps
-                docker stop backend-test
-                docker rm backend-test
+                docker rm -f test-backend
                 '''
             }
         }
-    }
 
-    post {
-        success {
-            echo "Pipeline executed successfully!"
-        }
-        failure {
-            echo "Pipeline failed. Check logs."
+        stage('Smoke Test Frontend') {
+            steps {
+                sh '''
+                docker rm -f test-frontend || true
+                docker run -d --name test-frontend -p 3001:80 innodatics-frontend
+                sleep 10
+                docker ps
+                docker rm -f test-frontend
+                '''
+            }
         }
     }
 }
