@@ -1,7 +1,17 @@
 pipeline {
     agent any
 
+    environment {
+        COMPOSE_FILE = 'docker-compose.yml'
+    }
+
     stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
 
         stage('Build Backend Image') {
             steps {
@@ -17,19 +27,28 @@ pipeline {
 
         stage('Validate Compose') {
             steps {
-                sh 'docker compose -f docker-compose.yml config'
+                sh 'docker-compose -f $COMPOSE_FILE config'
             }
         }
 
         stage('Smoke Test Backend') {
             steps {
                 sh '''
-                docker compose up -d backend
-                sleep 15
+                docker-compose -f $COMPOSE_FILE up -d backend
+                sleep 20
                 docker ps
-                docker compose down
+                docker-compose -f $COMPOSE_FILE down
                 '''
             }
+        }
+    }
+
+    post {
+        success {
+            echo "✅ Pipeline executed successfully!"
+        }
+        failure {
+            echo "❌ Pipeline failed. Check logs above."
         }
     }
 }
