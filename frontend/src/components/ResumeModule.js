@@ -45,7 +45,7 @@ export default function ResumeModule() {
             setResults(res.data);
 
         } catch (err) {
-            setError("Error analyzing resumes. Check backend.");
+            setError("Error analyzing resumes. Check");
         } finally {
             setLoading(false);
         }

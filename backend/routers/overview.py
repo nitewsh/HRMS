@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import Optional
 
-from backend.core.database import get_db
-from backend.db import (
+from core.database import get_db
+from db import (
     Employee,
     PerformanceReview,
     AttritionSignal,

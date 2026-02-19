@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
-from ..db import get_db
-from backend.db import HiringPosition, AuditLog
+from db import get_db
+from db import HiringPosition, AuditLog
 from typing import Optional
 from datetime import datetime
 

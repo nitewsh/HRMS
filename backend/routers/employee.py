@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from backend.core.database import get_db
-from backend.models.employee import Employee
+from core.database import get_db
+from models.employee import Employee
 
 router = APIRouter(prefix="/workforce", tags=["Workforce Planning"])
 

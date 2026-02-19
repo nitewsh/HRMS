@@ -1,8 +1,8 @@
 from sqlalchemy.orm import Session
-from backend.core.database import SessionLocal, Base, engine
+from core.database import SessionLocal, Base, engine
 
 # ✅ FIXED IMPORTS
-from backend.db import Employee, AttendanceRecord
+from db import Employee, AttendanceRecord
 
 from datetime import datetime
 import random

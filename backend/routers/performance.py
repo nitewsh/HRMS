@@ -4,8 +4,8 @@ from sqlalchemy import func
 from datetime import datetime
 from typing import Optional
 
-from backend.core.database import get_db
-from backend.db import PerformanceReview, Employee
+from core.database import get_db
+from db import PerformanceReview, Employee
 
 router = APIRouter(
     prefix="/performance",

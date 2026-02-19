@@ -4,8 +4,8 @@ from sqlalchemy import func, desc
 from typing import Optional
 from datetime import datetime
 
-from backend.core.database import get_db
-from backend.db import AuditLog
+from core.database import get_db
+from db import AuditLog
 
 router = APIRouter(prefix="/governance", tags=["Governance"])
 

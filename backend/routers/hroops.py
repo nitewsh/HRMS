@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, case
-from backend.core.database import get_db
-from backend.db import AttendanceRecord, Employee, AuditLog
+from core.database import get_db
+from db import AttendanceRecord, Employee, AuditLog
 from typing import Optional
 from datetime import datetime
 from pydantic import BaseModel, validator

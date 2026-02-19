@@ -4,7 +4,7 @@ import os
 import asyncio
 from datetime import datetime
 
-from backend.utils import (
+from utils import (
     analyze_jd,
     score_resume,
     extract_text_from_path,
@@ -12,8 +12,8 @@ from backend.utils import (
     extract_qualification
 )
 
-from backend.llm import explain_detailed
-from backend.report import generate_enterprise_pdf, generate_candidate_pdf
+from llm import explain_detailed
+from report import generate_enterprise_pdf, generate_candidate_pdf
 
 router = APIRouter(prefix="/resume", tags=["Resume Intelligence"])
 

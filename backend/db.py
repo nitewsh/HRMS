@@ -2,21 +2,21 @@
 # CENTRAL DATABASE EXPORT FILE (FINAL STABLE VERSION)
 # =====================================================
 
-from backend.core.database import Base, get_db
+from core.database import Base, get_db
 
 # =========================
 # IMPORT ALL MODELS EXACTLY
 # =========================
 
-from backend.models.employee import Employee
-from backend.models.hiring import HiringPosition
-from backend.models.performance import PerformanceReview, AttendanceRecord
-from backend.models.region import Region
-from backend.models.scenario import Scenario, AttritionSignal
-from backend.models.workflow import PayrollRecord, ApprovalWorkflow, AuditLog
+from models.employee import Employee
+from models.hiring import HiringPosition
+from models.performance import PerformanceReview, AttendanceRecord
+from models.region import Region
+from models.scenario import Scenario, AttritionSignal
+from models.workflow import PayrollRecord, ApprovalWorkflow, AuditLog
 
 # IMPORTANT: File name is Task.py (capital T)
-from backend.models.Task import Task
+from models.Task import Task
 
 
 # =====================================================

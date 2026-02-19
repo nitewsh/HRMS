@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from backend.db import get_db
-from backend.models.scenario import Scenario
-from backend.services.scenario_engine import compute_projection
+from db import get_db
+from models.scenario import Scenario
+from services.scenario_engine import compute_projection
 
 router = APIRouter(prefix="/scenario")
 

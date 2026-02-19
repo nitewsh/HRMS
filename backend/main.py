@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 from datetime import datetime
 import logging
 
-from backend.core.database import Base, engine
-from backend.seed import seed_data
+from core.database import Base, engine
+from seed import seed_data
 
 # Routers
-from backend.routers import (
+from routers import (
     attrition,
     employee,
     governance,
@@ -31,7 +32,32 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("INNODATICS_BACKEND")
+
+
+# =====================================================
+# LIFESPAN (Modern Startup Handler)
+# =====================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("🚀 Starting INNODATICS ")
+
+    # Create DB tables
+    Base.metadata.create_all(bind=engine)
+    logger.info("✅ Database tables verified.")
+
+    # Seed only if DB empty
+    try:
+        seed_data()
+        logger.info("✅ Seed data checked.")
+    except Exception as e:
+        logger.warning(f"Seed skipped: {e}")
+
+    yield
+
+    logger.info("🛑 Backend shutting down...")
+
 
 # =====================================================
 # APP INITIALIZATION
@@ -39,37 +65,40 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="INNODATICS - Enterprise HR Intelligence Platform",
-    version="8.0 Enterprise Stable",
-    description="AI-Powered Workforce, Governance, Attrition, Talent & Resume Intelligence Platform"
+    version="9.0 Dockerized Enterprise",
+    description="AI-Powered Workforce, Governance, Attrition, Talent & Resume Intelligence Platform",
+    lifespan=lifespan
 )
 
+
 # =====================================================
-# CORS CONFIGURATION
+# CORS CONFIGURATION (Docker Safe)
 # =====================================================
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # Change in production
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
 # =====================================================
-# STARTUP EVENT
+# ROOT ENDPOINT
 # =====================================================
 
-@app.on_event("startup")
-def startup_event():
-    logger.info("Initializing database...")
+@app.get("/")
+def root():
+    return {
+        "message": "INNODATICS Enterprise HR Intelligence Backend Running",
+        "version": "9.0",
+        "docs": "/docs"
+    }
 
-    # Create tables
-    Base.metadata.create_all(bind=engine)
-
-    # Seed database safely
-    seed_data()
-
-    logger.info("Backend started successfully.")
 
 # =====================================================
 # HEALTH CHECK
@@ -82,6 +111,7 @@ def health():
         "service": "INNODATICS Backend",
         "timestamp": datetime.utcnow()
     }
+
 
 # =====================================================
 # ROUTER REGISTRATION

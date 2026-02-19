@@ -1,37 +1,39 @@
 """
 Central export file for all SQLAlchemy models.
 Routers import from here.
-Models live inside backend/models.
+Models live inside models folder.
 """
 
-from backend.core.database import Base, get_db
+from core.database import Base, get_db
 
 # Import all models from models folder
-from backend.models.employee import Employee
-from backend.models.performance import PerformanceReview
-from backend.models.region import Region
-from backend.models.scenario import Scenario, AttritionSignal
-from backend.models.workflow import PayrollRecord
+from models.employee import Employee
+from models.performance import PerformanceReview
+from models.region import Region
+from models.scenario import Scenario, AttritionSignal
+from models.workflow import PayrollRecord
+
+# Optional Imports (Safe Guards)
 
 # If AttendanceRecord is inside performance.py
 try:
-    from backend.models.performance import AttendanceRecord
-except:
+    from models.performance import AttendanceRecord
+except Exception:
     AttendanceRecord = None
 
 # If Task is inside employee.py
 try:
-    from backend.models.employee import Task
-except:
+    from models.employee import Task
+except Exception:
     Task = None
 
 # If AuditLog exists inside workflow or performance
 try:
-    from backend.models.workflow import AuditLog
-except:
+    from models.workflow import AuditLog
+except Exception:
     try:
-        from backend.models.performance import AuditLog
-    except:
+        from models.performance import AuditLog
+    except Exception:
         AuditLog = None
 
 

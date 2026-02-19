@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from backend.db import Employee
+from db import Employee
 
 
 def get_all_employees(db: Session):

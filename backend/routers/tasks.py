@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from backend.core.database import get_db
-from backend.db import Task, AuditLog
+from core.database import get_db
+from db import Task, AuditLog
 from datetime import datetime
 
 router = APIRouter(

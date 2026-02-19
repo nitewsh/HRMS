@@ -1,8 +1,8 @@
 from sqlalchemy.orm import Session
-from backend.models.employee import Employee
-from backend.models.performance import PerformanceReview
-from backend.models.scenario import AttritionSignal   # if defined there
-from backend.models.workflow import PayrollRecord    # or wherever defined
+from models.employee import Employee
+from models.performance import PerformanceReview
+from models.scenario import AttritionSignal   # if defined there
+from models.workflow import PayrollRecord    # or wherever defined
 
 
 def compute_projection(db: Session, scenario):

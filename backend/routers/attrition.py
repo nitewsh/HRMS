@@ -4,8 +4,8 @@ from sqlalchemy import func
 from datetime import datetime
 from typing import Optional
 
-from ..db import get_db
-from backend.db import (
+from db import get_db
+from db import (
     Employee,
     PerformanceReview,
     AttendanceRecord,

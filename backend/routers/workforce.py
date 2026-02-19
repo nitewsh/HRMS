@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from datetime import datetime
 
-from ..db import get_db
-from backend.db import Employee, AuditLog
+from db import get_db
+from db import Employee, AuditLog
 
 router = APIRouter(prefix="/workforce", tags=["Workforce"])
 

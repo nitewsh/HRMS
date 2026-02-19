@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from backend.db import get_db
-from backend.models.region import Region
+from db import get_db
+from models.region import Region
 
 router = APIRouter(prefix="/regions")
 
