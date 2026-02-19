@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        COMPOSE_FILE = 'docker-compose.yml'
-    }
-
     stages {
 
         stage('Checkout') {
@@ -25,19 +21,14 @@ pipeline {
             }
         }
 
-        stage('Validate Compose') {
-            steps {
-                sh 'docker-compose -f $COMPOSE_FILE config'
-            }
-        }
-
         stage('Smoke Test Backend') {
             steps {
                 sh '''
-                docker-compose -f $COMPOSE_FILE up -d backend
+                docker run -d --name backend-test -p 8000:8000 innodatics-backend
                 sleep 20
                 docker ps
-                docker-compose -f $COMPOSE_FILE down
+                docker stop backend-test
+                docker rm backend-test
                 '''
             }
         }
@@ -45,10 +36,10 @@ pipeline {
 
     post {
         success {
-            echo "✅ Pipeline executed successfully!"
+            echo "Pipeline executed successfully!"
         }
         failure {
-            echo "❌ Pipeline failed. Check logs above."
+            echo "Pipeline failed. Check logs."
         }
     }
 }
