@@ -11,6 +11,14 @@ pydantic==2.6.1
 sqlalchemy==2.0.25
 
 # ==============================
+# Authentication & Security
+# ==============================
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+python-jose[cryptography]==3.3.0
+email-validator==2.1.1
+
+# ==============================
 # Environment & Forms
 # ==============================
 python-dotenv==1.0.1

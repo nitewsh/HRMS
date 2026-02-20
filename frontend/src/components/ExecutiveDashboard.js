@@ -8,7 +8,8 @@ import {
     Tooltip,
     ResponsiveContainer,
     LineChart,
-    Line
+    Line,
+    Legend
 } from "recharts";
 
 const API = "http://127.0.0.1:8000";
@@ -36,19 +37,28 @@ export default function ExecutiveDashboard() {
                 const [
                     dashboardRes,
                     regionRes,
-                    attritionRes,
-                    alertsRes
+                    alertsRes,
+                    trendRes
                 ] = await Promise.all([
                     axios.get(`${API}/overview/dashboard`),
                     axios.get(`${API}/overview/headcount-by-region`),
-                    axios.get(`${API}/overview/attrition-trend`),
-                    axios.get(`${API}/overview/alerts`)
+                    axios.get(`${API}/overview/alerts`),
+                    axios.get(`${API}/attrition/trend`) // ✅ NEW ENDPOINT
                 ]);
 
                 setDashboard(safeObject(dashboardRes.data));
                 setHeadcountRegion(safeArray(regionRes.data));
-                setAttritionTrend(safeArray(attritionRes.data));
                 setAlerts(safeArray(alertsRes.data));
+
+                // Format trend safely
+                const formattedTrend = safeArray(trendRes.data).map(item => ({
+                    month: item.month,
+                    high: item.high || 0,
+                    medium: item.medium || 0,
+                    low: item.low || 0
+                }));
+
+                setAttritionTrend(formattedTrend);
 
             } catch (err) {
                 console.error("Executive Dashboard Load Error:", err);
@@ -145,19 +155,43 @@ export default function ExecutiveDashboard() {
 
             <div style={{ marginTop: 40 }}>
                 <h3>Attrition Risk Trend</h3>
-                <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={attritionTrend}>
-                        <XAxis dataKey="month" />
-                        <YAxis />
-                        <Tooltip />
-                        <Line
-                            type="monotone"
-                            dataKey="high_risk_count"
-                            stroke="#dc2626"
-                            strokeWidth={3}
-                        />
-                    </LineChart>
-                </ResponsiveContainer>
+
+                {attritionTrend.length === 0 ? (
+                    <p>No historical attrition data available yet.</p>
+                ) : (
+                    <ResponsiveContainer width="100%" height={300}>
+                        <LineChart data={attritionTrend}>
+                            <XAxis dataKey="month" />
+                            <YAxis />
+                            <Tooltip />
+                            <Legend />
+
+                            <Line
+                                type="monotone"
+                                dataKey="high"
+                                stroke="#dc2626"
+                                strokeWidth={3}
+                                name="High Risk"
+                            />
+
+                            <Line
+                                type="monotone"
+                                dataKey="medium"
+                                stroke="#f59e0b"
+                                strokeWidth={3}
+                                name="Medium Risk"
+                            />
+
+                            <Line
+                                type="monotone"
+                                dataKey="low"
+                                stroke="#16a34a"
+                                strokeWidth={3}
+                                name="Low Risk"
+                            />
+                        </LineChart>
+                    </ResponsiveContainer>
+                )}
             </div>
 
         </div>

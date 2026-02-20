@@ -1,13 +1,20 @@
 pipeline {
     agent any
 
+    environment {
+        COMPOSE_PROJECT_NAME = "innodatatics"
+    }
+
     stages {
 
-        stage('Checkout') {
+        stage('Checkout Code') {
             steps {
-                git branch: 'main', url: 'https://github.com/nitewsh/innodatatics-hr-intelligence.git'
+                git branch: 'main',
+                    url: 'https://github.com/nitewsh/innodatatics-hr-intelligence.git'
             }
         }
+
+        /* ================= CI SECTION ================= */
 
         stage('Build Backend Image') {
             steps {
@@ -43,6 +50,40 @@ pipeline {
                 docker rm -f test-frontend
                 '''
             }
+        }
+
+        /* ================= CD SECTION ================= */
+
+        stage('Stop Old Containers') {
+            steps {
+                sh 'docker-compose down || true'
+            }
+        }
+
+        stage('Deploy Application (docker-compose)') {
+            steps {
+                sh 'docker-compose up -d --build'
+            }
+        }
+
+        /* ================= AWS PREP (DISABLED) ================= */
+
+        /*
+        stage('Push to AWS ECR') {
+            steps {
+                echo "Will be enabled once AWS account is provided"
+            }
+        }
+        */
+
+    }
+
+    post {
+        success {
+            echo '🚀 CI/CD Pipeline Completed Successfully!'
+        }
+        failure {
+            echo '❌ Pipeline Failed!'
         }
     }
 }

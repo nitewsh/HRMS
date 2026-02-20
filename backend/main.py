@@ -7,6 +7,9 @@ import logging
 from core.database import Base, engine
 from seed import seed_data
 
+# 🔥 ONLY import new model explicitly to register table
+from models.attrition_history import AttritionHistory
+
 # Routers
 from routers import (
     attrition,
@@ -20,7 +23,8 @@ from routers import (
     scenario,
     workforce,
     tasks,
-    resume
+    resume,
+    auth
 )
 
 # =====================================================
@@ -34,20 +38,20 @@ logging.basicConfig(
 
 logger = logging.getLogger("INNODATICS_BACKEND")
 
-
 # =====================================================
-# LIFESPAN (Modern Startup Handler)
+# LIFESPAN (Startup / Shutdown)
 # =====================================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("🚀 Starting INNODATICS ")
 
-    # Create DB tables
+    logger.info("🚀 Starting INNODATICS Backend...")
+
+    # Ensure tables exist (including attrition_history)
     Base.metadata.create_all(bind=engine)
     logger.info("✅ Database tables verified.")
 
-    # Seed only if DB empty
+    # Seed database if needed
     try:
         seed_data()
         logger.info("✅ Seed data checked.")
@@ -58,21 +62,19 @@ async def lifespan(app: FastAPI):
 
     logger.info("🛑 Backend shutting down...")
 
-
 # =====================================================
 # APP INITIALIZATION
 # =====================================================
 
 app = FastAPI(
     title="INNODATICS - Enterprise HR Intelligence Platform",
-    version="9.0 Dockerized Enterprise",
+    version="11.0 Enterprise Trend Enabled",
     description="AI-Powered Workforce, Governance, Attrition, Talent & Resume Intelligence Platform",
     lifespan=lifespan
 )
 
-
 # =====================================================
-# CORS CONFIGURATION (Docker Safe)
+# CORS CONFIGURATION
 # =====================================================
 
 app.add_middleware(
@@ -86,7 +88,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 # =====================================================
 # ROOT ENDPOINT
 # =====================================================
@@ -95,10 +96,9 @@ app.add_middleware(
 def root():
     return {
         "message": "INNODATICS Enterprise HR Intelligence Backend Running",
-        "version": "9.0",
+        "version": "11.0",
         "docs": "/docs"
     }
-
 
 # =====================================================
 # HEALTH CHECK
@@ -111,7 +111,6 @@ def health():
         "service": "INNODATICS Backend",
         "timestamp": datetime.utcnow()
     }
-
 
 # =====================================================
 # ROUTER REGISTRATION
@@ -129,3 +128,6 @@ app.include_router(scenario.router)
 app.include_router(workforce.router)
 app.include_router(tasks.router)
 app.include_router(resume.router)
+
+# Auth router
+app.include_router(auth.router, prefix="/auth", tags=["Authentication"])

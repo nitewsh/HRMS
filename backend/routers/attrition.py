@@ -11,6 +11,9 @@ from db import (
     AttendanceRecord,
 )
 
+# ✅ NEW IMPORT
+from models.attrition_history import AttritionHistory
+
 router = APIRouter(prefix="/attrition", tags=["Attrition Risk Analytics"])
 
 
@@ -71,16 +74,42 @@ def calculate_employee_risk(db: Session, employee: Employee):
     else:
         risk_level = "Low"
 
-    return {
-        "employee_id": employee.id,
-        "employee_name": employee.name,
-        "team": employee.team,
-        "region": employee.region,
-        "risk_level": risk_level,
-        "drivers": drivers,
-        "avg_rating": round(avg_rating, 2),
-        "absenteeism_rate": round(absenteeism_rate, 2)
-    }
+    return risk_level
+
+
+# =====================================================
+# 🔥 SAVE MONTHLY SNAPSHOT (NEW)
+# =====================================================
+
+def save_monthly_snapshot(db: Session):
+
+    current_month = datetime.now().strftime("%Y-%m")
+
+    # ❗ Check if snapshot already exists for this month
+    existing = db.query(AttritionHistory).filter(
+        AttritionHistory.month == current_month
+    ).first()
+
+    if existing:
+        return  # prevent duplicate monthly entries
+
+    employees = db.query(Employee).all()
+
+    distribution = {"Low": 0, "Medium": 0, "High": 0}
+
+    for emp in employees:
+        risk_level = calculate_employee_risk(db, emp)
+        distribution[risk_level] += 1
+
+    snapshot = AttritionHistory(
+        month=current_month,
+        high_risk_count=distribution["High"],
+        medium_risk_count=distribution["Medium"],
+        low_risk_count=distribution["Low"]
+    )
+
+    db.add(snapshot)
+    db.commit()
 
 
 # =====================================================
@@ -108,18 +137,24 @@ def get_attrition_signals(
     results = []
 
     for emp in employees:
-        risk_data = calculate_employee_risk(db, emp)
+        level = calculate_employee_risk(db, emp)
 
-        if risk_level and risk_data["risk_level"] != risk_level:
+        if risk_level and level != risk_level:
             continue
 
-        results.append(risk_data)
+        results.append({
+            "employee_id": emp.id,
+            "employee_name": emp.name,
+            "team": emp.team,
+            "region": emp.region,
+            "risk_level": level
+        })
 
     return results
 
 
 # =====================================================
-# 2️⃣ RISK DISTRIBUTION (TRUE DISTRIBUTION)
+# 2️⃣ RISK DISTRIBUTION
 # =====================================================
 
 @router.get("/distribution")
@@ -130,58 +165,14 @@ def risk_distribution(db: Session = Depends(get_db)):
     distribution = {"Low": 0, "Medium": 0, "High": 0}
 
     for emp in employees:
-        risk_data = calculate_employee_risk(db, emp)
-        distribution[risk_data["risk_level"]] += 1
+        level = calculate_employee_risk(db, emp)
+        distribution[level] += 1
 
     return distribution
 
 
 # =====================================================
-# 3️⃣ RISK BY TEAM (HIGH RISK ONLY)
-# =====================================================
-
-@router.get("/by-team")
-def risk_by_team(db: Session = Depends(get_db)):
-
-    employees = db.query(Employee).all()
-    team_data = {}
-
-    for emp in employees:
-        risk_data = calculate_employee_risk(db, emp)
-
-        if risk_data["risk_level"] == "High":
-            team_data[emp.team] = team_data.get(emp.team, 0) + 1
-
-    return [
-        {"team": team, "high_risk_count": count}
-        for team, count in team_data.items()
-    ]
-
-
-# =====================================================
-# 4️⃣ RISK DRIVERS ANALYSIS
-# =====================================================
-
-@router.get("/drivers")
-def risk_drivers(db: Session = Depends(get_db)):
-
-    employees = db.query(Employee).all()
-    driver_count = {}
-
-    for emp in employees:
-        risk_data = calculate_employee_risk(db, emp)
-
-        for driver in risk_data["drivers"]:
-            driver_count[driver] = driver_count.get(driver, 0) + 1
-
-    return [
-        {"driver": driver, "count": count}
-        for driver, count in driver_count.items()
-    ]
-
-
-# =====================================================
-# 5️⃣ ATTRITION SUMMARY (LIVE KPI)
+# 3️⃣ ATTRITION SUMMARY (LIVE KPI)
 # =====================================================
 
 @router.get("/summary")
@@ -190,17 +181,19 @@ def attrition_summary(db: Session = Depends(get_db)):
     employees = db.query(Employee).all()
 
     total_headcount = len(employees)
-
     distribution = {"Low": 0, "Medium": 0, "High": 0}
 
     for emp in employees:
-        risk_data = calculate_employee_risk(db, emp)
-        distribution[risk_data["risk_level"]] += 1
+        level = calculate_employee_risk(db, emp)
+        distribution[level] += 1
 
     high_risk_percent = (
         (distribution["High"] / total_headcount) * 100
         if total_headcount else 0
     )
+
+    # ✅ SAVE SNAPSHOT EACH TIME SUMMARY IS CALLED
+    save_monthly_snapshot(db)
 
     return {
         "total_headcount": total_headcount,
@@ -209,3 +202,25 @@ def attrition_summary(db: Session = Depends(get_db)):
         "low_risk": distribution["Low"],
         "high_risk_percent": round(high_risk_percent, 2)
     }
+
+
+# =====================================================
+# 4️⃣ ATTRITION TREND (NEW ENDPOINT)
+# =====================================================
+
+@router.get("/trend")
+def attrition_trend(db: Session = Depends(get_db)):
+
+    records = db.query(AttritionHistory).order_by(
+        AttritionHistory.month
+    ).all()
+
+    return [
+        {
+            "month": r.month,
+            "high": r.high_risk_count,
+            "medium": r.medium_risk_count,
+            "low": r.low_risk_count
+        }
+        for r in records
+    ]

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
 import ExecutiveDashboard from "./components/ExecutiveDashboard";
 import ResumeModule from "./components/ResumeModule";
@@ -11,16 +12,18 @@ import TalentIntelligence from "./components/TalentIntelligence";
 import TaskManagement from "./components/TaskManagement";
 import ActionCenter from "./components/ActionCenter";
 
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import "./App.css";
 
-export default function App() {
+/* ================= DASHBOARD LAYOUT COMPONENT ================= */
 
-  /* ================= GLOBAL STATE ================= */
+function DashboardLayout() {
 
   const [page, setPage] = useState("executive");
   const [darkMode, setDarkMode] = useState(false);
-
-  /* ================= PAGE TITLE MAP ================= */
 
   const pageTitles = {
     executive: "Executive Dashboard",
@@ -34,8 +37,6 @@ export default function App() {
     tasks: "Task Management System",
     action: "HR Action Center"
   };
-
-  /* ================= PAGE RENDER ================= */
 
   const renderPage = () => {
     switch (page) {
@@ -53,7 +54,11 @@ export default function App() {
     }
   };
 
-  /* ================= LAYOUT ================= */
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("token_expiry");
+    window.location.href = "/login";
+  };
 
   return (
     <div className={`layout ${darkMode ? "dark-mode" : ""}`}>
@@ -61,48 +66,75 @@ export default function App() {
       {/* ================= SIDEBAR ================= */}
       <aside className="sidebar">
 
-        {/* 🔥 UPDATED BRAND NAME */}
         <h2 className="sidebar-title">INNODATATICS</h2>
 
-        {/* 🔥 Removed <hr /> that was creating the dot/space */}
-
-        <button onClick={() => setPage("executive")}>
+        <button
+          className={page === "executive" ? "active-link" : ""}
+          onClick={() => setPage("executive")}
+        >
           Executive Dashboard
         </button>
 
-        <button onClick={() => setPage("resume")}>
+        <button
+          className={page === "resume" ? "active-link" : ""}
+          onClick={() => setPage("resume")}
+        >
           Resume Intelligence
         </button>
 
-        <button onClick={() => setPage("workforce")}>
+        <button
+          className={page === "workforce" ? "active-link" : ""}
+          onClick={() => setPage("workforce")}
+        >
           Workforce Planning
         </button>
 
-        <button onClick={() => setPage("performance")}>
+        <button
+          className={page === "performance" ? "active-link" : ""}
+          onClick={() => setPage("performance")}
+        >
           Performance & Talent
         </button>
 
-        <button onClick={() => setPage("hrops")}>
+        <button
+          className={page === "hrops" ? "active-link" : ""}
+          onClick={() => setPage("hrops")}
+        >
           HR Operations
         </button>
 
-        <button onClick={() => setPage("attrition")}>
+        <button
+          className={page === "attrition" ? "active-link" : ""}
+          onClick={() => setPage("attrition")}
+        >
           Attrition Risk
         </button>
 
-        <button onClick={() => setPage("governance")}>
+        <button
+          className={page === "governance" ? "active-link" : ""}
+          onClick={() => setPage("governance")}
+        >
           Governance
         </button>
 
-        <button onClick={() => setPage("talent")}>
+        <button
+          className={page === "talent" ? "active-link" : ""}
+          onClick={() => setPage("talent")}
+        >
           Talent Intelligence
         </button>
 
-        <button onClick={() => setPage("tasks")}>
+        <button
+          className={page === "tasks" ? "active-link" : ""}
+          onClick={() => setPage("tasks")}
+        >
           Task Management
         </button>
 
-        <button onClick={() => setPage("action")}>
+        <button
+          className={page === "action" ? "active-link" : ""}
+          onClick={() => setPage("action")}
+        >
           Action Center
         </button>
 
@@ -114,9 +146,22 @@ export default function App() {
         <div className="header">
           <h1>{pageTitles[page]}</h1>
 
-          <button onClick={() => setDarkMode(!darkMode)}>
-            {darkMode ? "Light Mode" : "Dark Mode"}
-          </button>
+          <div>
+            <button onClick={() => setDarkMode(!darkMode)}>
+              {darkMode ? "Light Mode" : "Dark Mode"}
+            </button>
+
+            <button
+              onClick={handleLogout}
+              style={{
+                marginLeft: "15px",
+                backgroundColor: "#d9534f",
+                color: "white"
+              }}
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         {renderPage()}
@@ -124,5 +169,30 @@ export default function App() {
       </div>
 
     </div>
+  );
+}
+
+/* ================= MAIN APP ROUTER ================= */
+
+export default function App() {
+  return (
+    <Router>
+      <Routes>
+
+        <Route path="/" element={<Navigate to="/login" />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        />
+
+      </Routes>
+    </Router>
   );
 }
