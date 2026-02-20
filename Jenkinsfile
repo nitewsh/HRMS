@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        COMPOSE_PROJECT_NAME = "innodatatics"
-    }
-
     stages {
 
         stage('Checkout Code') {
@@ -18,13 +14,17 @@ pipeline {
 
         stage('Build Backend Image') {
             steps {
-                sh 'docker build -t innodatics-backend ./backend'
+                sh '''
+                docker build -t innodatics-backend ./backend
+                '''
             }
         }
 
         stage('Build Frontend Image') {
             steps {
-                sh 'docker build -t innodatics-frontend ./frontend'
+                sh '''
+                docker build -t innodatics-frontend ./frontend
+                '''
             }
         }
 
@@ -51,39 +51,14 @@ pipeline {
                 '''
             }
         }
-
-        /* ================= CD SECTION ================= */
-
-        stage('Stop Old Containers') {
-            steps {
-                sh 'docker-compose down || true'
-            }
-        }
-
-        stage('Deploy Application (docker-compose)') {
-            steps {
-                sh 'docker-compose up -d --build'
-            }
-        }
-
-        /* ================= AWS PREP (DISABLED) ================= */
-
-        /*
-        stage('Push to AWS ECR') {
-            steps {
-                echo "Will be enabled once AWS account is provided"
-            }
-        }
-        */
-
     }
 
     post {
         success {
-            echo '🚀 CI/CD Pipeline Completed Successfully!'
+            echo "✅ CI Pipeline Passed Successfully!"
         }
         failure {
-            echo '❌ Pipeline Failed!'
+            echo "❌ CI Pipeline Failed!"
         }
     }
 }
