@@ -12,7 +12,7 @@ const Login = () => {
 
         try {
             await axios.post(
-                "http://localhost:8000/auth/login",
+                "http://localhost:8002/auth/login",
                 null,
                 {
                     params: { email, password },

@@ -11,7 +11,7 @@ const Signup = () => {
         e.preventDefault();
         try {
             await axios.post(
-                "http://localhost:8000/auth/signup",
+                "http://localhost:8002/auth/signup",
                 null,
                 {
                     params: { email, password }

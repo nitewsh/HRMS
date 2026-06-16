@@ -12,7 +12,7 @@ import {
     Cell
 } from "recharts";
 
-const API = "http://127.0.0.1:8000";
+const API = "http://127.0.0.1:8002";
 const COLORS = ["#22c55e", "#facc15", "#ef4444"];
 
 export default function EnterpriseDashboard() {
